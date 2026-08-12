@@ -21,9 +21,11 @@ A site goes through four distinct workflows. Each one touches a different layer:
 The seed file only participates in the third row. It is applied once, when the database is empty and the setup wizard has not been completed. Deploying a changed seed file against an existing database does nothing — evolving a live site's schema always happens through the admin panel or the API.
 
 <Aside type="note">
-	EmDash's internal tables (users, revisions, redirects, options) are migrated automatically: pending
-	migrations run on the first request after a deploy. Your content model is never changed by a
-	migration — it belongs to you.
+	EmDash's internal tables (users, revisions, redirects, options) have a separate core migration
+	workflow. Runtime migration remains automatic by default, or a deployment can apply the exact
+	build manifest before traffic. See [Manage Core Database
+	Migrations](/deployment/core-migrations/). Your content model is never changed by a core migration
+	— it belongs to you.
 </Aside>
 
 ## Change the schema in the admin panel
