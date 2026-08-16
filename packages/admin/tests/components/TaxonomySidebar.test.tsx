@@ -95,12 +95,14 @@ function mockApiFetch({
 	terms = [alphaTerm, betaTerm],
 	entryTerms = [],
 	createdTerm = makeTerm("term_created", "Gamma"),
+	createError,
 	unresolved = [],
 }: {
 	taxonomies?: TestTaxonomy[];
 	terms?: TestTerm[];
 	entryTerms?: TestTerm[];
 	createdTerm?: TestTerm;
+	createError?: string;
 	unresolved?: TestUnresolvedAssignment[];
 } = {}) {
 	vi.mocked(apiFetch).mockImplementation((url: string | URL | Request, init?: RequestInit) => {
@@ -135,6 +137,14 @@ function mockApiFetch({
 		}
 
 		if (method === "POST" && path === "/_emdash/api/taxonomies/tags/terms") {
+			if (createError) {
+				return Promise.resolve(
+					new Response(
+						JSON.stringify({ error: { code: "TERM_CREATE_ERROR", message: createError } }),
+						{ status: 500, headers: { "Content-Type": "application/json" } },
+					),
+				);
+			}
 			return dataResponse({ term: createdTerm });
 		}
 
@@ -398,6 +408,18 @@ describe("TaxonomySidebar", () => {
 			);
 		});
 		expect(onChange).toHaveBeenCalledWith("tags", ["term_created"]);
+	});
+
+	it("shows flat-term creation errors below the autocomplete", async () => {
+		mockApiFetch({ terms: [], createError: "Term could not be created" });
+		const screen = await render(<TaxonomySidebar collection="products" canManageTaxonomies />, {
+			wrapper: Wrapper,
+		});
+
+		await screen.getByLabelText("Add Tags").fill("Gamma");
+		await screen.getByText('Create "Gamma"').click();
+
+		await expect.element(screen.getByText("Term could not be created")).toBeInTheDocument();
 	});
 
 	it("continues to render hierarchical taxonomies as a checkbox tree", async () => {
